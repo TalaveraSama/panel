@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NCam Panel - Login</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <h1>🔧 NCam Panel</h1>
+                <p>Sistema de Gestión para NCam</p>
+                <div class="version-badge">v2.0 - aaPanel</div>
+            </div>
+
+            <div id="login-form-container" class="login-form-container">
+                <form id="login-form" class="login-form">
+                    <div class="form-group">
+                        <label for="username">
+                            <span class="icon">👤</span>
+                            Usuario
+                        </label>
+                        <input type="text" id="username" name="username" required placeholder="Introduce tu usuario">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">
+                            <span class="icon">🔒</span>
+                            Contraseña
+                        </label>
+                        <input type="password" id="password" name="password" required placeholder="Introduce tu contraseña">
+                    </div>
+
+                    <div class="form-group remember-group">
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="remember" name="remember">
+                            <span class="checkmark"></span>
+                            Recordar sesión
+                        </label>
+                    </div>
+
+                    <button type="submit" class="login-btn">
+                        <span class="btn-text">Iniciar Sesión</span>
+                        <span class="btn-loader" style="display: none;">⏳</span>
+                    </button>
+
+                    <div id="error-message" class="error-message" style="display: none;"></div>
+                </form>
+
+                <div class="login-footer">
+                    <div class="server-info">
+                        <div class="ncam-status" id="ncam-status">
+                            <span class="status-indicator" id="status-indicator"></span>
+                            <span class="status-text">Verificando NCam...</span>
+                        </div>
+                        <div class="server-time">
+                            <span class="time-icon">🕐</span>
+                            <span id="current-time"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="success-container" class="success-container" style="display: none;">
+                <div class="success-message">
+                    <span class="success-icon">✅</span>
+                    <h3>¡Login exitoso!</h3>
+                    <p>Redirigiendo al panel...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,313 @@
+<?php
+session_start();
+
+// Verificar si el usuario está autenticado
+if (!isset($_SESSION['user_id'])) {
+    header('Location: index.html');
+    exit;
+}
+
+// Incluir configuración
+require_once 'api/config.php';
+
+// Obtener información del usuario
+$user_id = $_SESSION['user_id'];
+$username = $_SESSION['username'];
+$role = $_SESSION['role'];
+
+// Obtener información de NCam
+$ncam_info = getNCamInfo();
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NCam Panel - Dashboard</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+</head>
+<body class="dashboard-body">
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <h1>🔧 NCam Panel</h1>
+                <span class="version-badge">v2.0 - aaPanel</span>
+            </div>
+            <div class="header-right">
+                <div class="ncam-status-header" id="ncam-status-header">
+                    <div class="status-indicator <?php echo $ncam_info['running'] ? 'running' : 'stopped'; ?>" id="status-indicator"></div>
+                    <span class="status-text"><?php echo $ncam_info['running'] ? 'NCam Activo' : 'NCam Inactivo'; ?></span>
+                </div>
+                <div class="user-menu">
+                    <span class="user-name"><?php echo htmlspecialchars($username); ?></span>
+                    <span class="user-role <?php echo $role; ?>"><?php echo ucfirst($role); ?></span>
+                    <button class="logout-btn" onclick="logout()">🚪 Salir</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <!-- Sidebar -->
+            <nav class="dashboard-sidebar">
+                <ul class="sidebar-menu">
+                    <li class="menu-item active" data-section="overview">
+                        <a href="#" onclick="showSection('overview')">
+                            <span class="icon">📊</span>
+                            <span>Resumen</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-section="ncam">
+                        <a href="#" onclick="showSection('ncam')">
+                            <span class="icon">🔧</span>
+                            <span>NCam Control</span>
+                        </a>
+                    </li>
+                    <?php if ($role === 'admin'): ?>
+                    <li class="menu-item" data-section="users">
+                        <a href="#" onclick="showSection('users')">
+                            <span class="icon">👥</span>
+                            <span>Usuarios</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-section="settings">
+                        <a href="#" onclick="showSection('settings')">
+                            <span class="icon">⚙️</span>
+                            <span>Configuración</span>
+                        </a>
+                    </li>
+                    <?php endif; ?>
+                    <li class="menu-item" data-section="logs">
+                        <a href="#" onclick="showSection('logs')">
+                            <span class="icon">📋</span>
+                            <span>Logs</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Content Area -->
+            <div class="dashboard-content">
+                <!-- Overview Section -->
+                <section id="overview-section" class="content-section active">
+                    <h2>📊 Resumen del Sistema</h2>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">🔧</div>
+                            <div class="stat-content">
+                                <h3>NCam Status</h3>
+                                <div class="stat-value <?php echo $ncam_info['running'] ? 'success' : 'error'; ?>">
+                                    <?php echo $ncam_info['running'] ? '✅ Activo' : '❌ Inactivo'; ?>
+                                </div>
+                                <?php if ($ncam_info['running']): ?>
+                                <div class="stat-detail">PID: <?php echo $ncam_info['pid'] ?? 'N/A'; ?></div>
+                                <div class="stat-detail">Uptime: <?php echo $ncam_info['uptime'] ?? 'N/A'; ?></div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon">📁</div>
+                            <div class="stat-content">
+                                <h3>Configuración</h3>
+                                <div class="stat-detail">Binario: <?php echo file_exists(NCAM_BIN_PATH) ? '✅' : '❌'; ?></div>
+                                <div class="stat-detail">Config: <?php echo $ncam_info['config_exists'] ? '✅' : '❌'; ?></div>
+                                <div class="stat-detail">Usuarios: <?php echo $ncam_info['user_config_exists'] ? '✅' : '❌'; ?></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon">🌐</div>
+                            <div class="stat-content">
+                                <h3>WebIF</h3>
+                                <div class="stat-value">Puerto <?php echo NCAM_WEBIF_PORT; ?></div>
+                                <div class="stat-detail">Host: <?php echo NCAM_WEBIF_HOST; ?></div>
+                                <div class="stat-detail">
+                                    <a href="http://<?php echo $_SERVER['SERVER_NAME']; ?>:<?php echo NCAM_WEBIF_PORT; ?>/" target="_blank" class="webif-link">
+                                        🔗 Abrir WebIF
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="stat-icon">🕐</div>
+                            <div class="stat-content">
+                                <h3>Sistema</h3>
+                                <div class="stat-value" id="system-time">--:--:--</div>
+                                <div class="stat-detail">Tiempo real</div>
+                                <div class="stat-detail">Zona horaria configurada</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-card">
+                        <h3>📋 Información del Servidor</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <strong>Directorio NCam:</strong> <?php echo NCAM_DATA_DIR; ?>
+                            </div>
+                            <div class="info-item">
+                                <strong>Configuración:</strong> <?php echo NCAM_CONFIG_PATH; ?>
+                            </div>
+                            <div class="info-item">
+                                <strong>Usuarios:</strong> <?php echo NCAM_USER_PATH; ?>
+                            </div>
+                            <div class="info-item">
+                                <strong>Servicios:</strong> <?php echo NCAM_SERVICES_PATH; ?>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- NCam Control Section -->
+                <section id="ncam-section" class="content-section">
+                    <h2>🔧 Control de NCam</h2>
+                    
+                    <div class="control-panel">
+                        <div class="control-buttons">
+                            <button class="control-btn start" onclick="controlNCam('start')" <?php echo $ncam_info['running'] ? 'disabled' : ''; ?>>
+                                🚀 Iniciar NCam
+                            </button>
+                            <button class="control-btn stop" onclick="controlNCam('stop')" <?php echo !$ncam_info['running'] ? 'disabled' : ''; ?>>
+                                🛑 Parar NCam
+                            </button>
+                            <button class="control-btn restart" onclick="controlNCam('restart')">
+                                🔄 Reiniciar NCam
+                            </button>
+                            <button class="control-btn status" onclick="controlNCam('status')">
+                                📊 Estado
+                            </button>
+                        </div>
+
+                        <div id="control-output" class="control-output" style="display: none;">
+                            <h4>Resultado:</h4>
+                            <pre id="control-result"></pre>
+                        </div>
+                    </div>
+
+                    <div class="ncam-info">
+                        <h3>📋 Información Detallada</h3>
+                        <div class="info-table">
+                            <div class="info-row">
+                                <div class="info-label">Estado:</div>
+                                <div class="info-value <?php echo $ncam_info['running'] ? 'success' : 'error'; ?>">
+                                    <?php echo $ncam_info['running'] ? 'Ejecutándose' : 'Detenido'; ?>
+                                </div>
+                            </div>
+                            <?php if ($ncam_info['running']): ?>
+                            <div class="info-row">
+                                <div class="info-label">PID:</div>
+                                <div class="info-value"><?php echo $ncam_info['pid']; ?></div>
+                            </div>
+                            <div class="info-row">
+                                <div class="info-label">Uptime:</div>
+                                <div class="info-value"><?php echo $ncam_info['uptime']; ?></div>
+                            </div>
+                            <div class="info-row">
+                                <div class="info-label">Memoria:</div>
+                                <div class="info-value"><?php echo $ncam_info['memory']; ?></div>
+                            </div>
+                            <?php endif; ?>
+                            <div class="info-row">
+                                <div class="info-label">Ejecutable:</div>
+                                <div class="info-value"><?php echo file_exists(NCAM_BIN_PATH) ? 'Encontrado' : 'No encontrado'; ?></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Users Section (Admin only) -->
+                <?php if ($role === 'admin'): ?>
+                <section id="users-section" class="content-section">
+                    <h2>👥 Gestión de Usuarios</h2>
+                    
+                    <div class="users-panel">
+                        <div class="users-actions">
+                            <button class="action-btn add" onclick="addUser()">➕ Agregar Usuario</button>
+                        </div>
+
+                        <div class="users-table-container">
+                            <table class="users-table">
+                                <thead>
+                                    <tr>
+                                        <th>Usuario</th>
+                                        <th>Email</th>
+                                        <th>Rol</th>
+                                        <th>Estado</th>
+                                        <th>Último Login</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="users-table-body">
+                                    <!-- Los usuarios se cargarán dinámicamente -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                <?php endif; ?>
+
+                <!-- Settings Section (Admin only) -->
+                <?php if ($role === 'admin'): ?>
+                <section id="settings-section" class="content-section">
+                    <h2>⚙️ Configuración del Panel</h2>
+                    
+                    <div class="settings-panel">
+                        <div class="settings-form">
+                            <h3>🔧 Configuración de NCam</h3>
+                            <form id="settings-form">
+                                <div class="form-group">
+                                    <label for="ncam_bin_path">Ruta del Ejecutable:</label>
+                                    <input type="text" id="ncam_bin_path" value="<?php echo NCAM_BIN_PATH; ?>">
+                                </div>
+                                <div class="form-group">
+                                    <label for="ncam_config_path">Ruta de Configuración:</label>
+                                    <input type="text" id="ncam_config_path" value="<?php echo NCAM_CONFIG_PATH; ?>">
+                                </div>
+                                <div class="form-group">
+                                    <label for="ncam_webif_port">Puerto WebIF:</label>
+                                    <input type="number" id="ncam_webif_port" value="<?php echo NCAM_WEBIF_PORT; ?>">
+                                </div>
+                                <button type="submit" class="save-btn">💾 Guardar Configuración</button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+                <?php endif; ?>
+
+                <!-- Logs Section -->
+                <section id="logs-section" class="content-section">
+                    <h2>📋 Logs del Sistema</h2>
+                    
+                    <div class="logs-panel">
+                        <div class="logs-actions">
+                            <button class="action-btn refresh" onclick="loadLogs()">🔄 Actualizar</button>
+                            <button class="action-btn clear" onclick="clearLogs()">🗑️ Limpiar</button>
+                        </div>
+
+                        <div class="logs-container">
+                            <div id="logs-output" class="logs-output">
+                                <p>Selecciona una acción para ver los logs...</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/js/dashboard.js"></script>
+    <script>
+        // Pasar información inicial al JavaScript
+        const initialData = {
+            ncamRunning: <?php echo $ncam_info['running'] ? 'true' : 'false'; ?>,
+            userRole: '<?php echo $role; ?>',
+            username: '<?php echo $username; ?>'
+        };
+    </script>
+</body>
+</html>
