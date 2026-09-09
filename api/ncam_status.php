@@ -1,48 +1,39 @@
 <?php
-include "_secure.php";
+/**
+ * PANEL-OS 1.0.2 — Estado online por usuario (API OSCam)
+ * GET → { "usuario": {status, ip, time, channel}, ... }
+ *
+ * (Se mantiene el nombre de archivo por compatibilidad con el frontend.)
+ */
 
-header('Content-Type: application/json');
+require_once __DIR__ . '/_secure.php';
+require_once __DIR__ . '/../includes/oscam_client.php';
 
-$url = "http://127.0.0.1:8181/ncamapi.json?part=status";
+$clients = oscam_online_clients();
 
-$user = getenv("NCAM_USER") ?: "admin";
-$pass = getenv("NCAM_PASS") ?: "admin123";
+/* Reseller: solo ve SUS usuarios */
+if ($ROLE === 'reseller' && $clients) {
+    $stmt = $db->prepare("SELECT user FROM users WHERE owner_id=?");
+    $stmt->bind_param("i", $ADMIN_ID);
+    $stmt->execute();
 
-$ch = curl_init($url);
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_USERPWD, "$user:$pass");
+    $mine = [];
+    $r = $stmt->get_result();
+    while ($row = $r->fetch_assoc()) {
+        $mine[$row['user']] = true;
+    }
 
-$response = curl_exec($ch);
-curl_close($ch);
-
-if(!$response){
-    echo json_encode([]);
-    exit;
-}
-
-$j = json_decode($response, true);
-
-if(!$j || !isset($j["ncam"]["status"]["client"])){
-    echo json_encode([]);
-    exit;
+    $clients = array_intersect_key($clients, $mine);
 }
 
 $out = [];
-
-foreach($j["ncam"]["status"]["client"] as $c){
-
-    if(($c["type"] ?? '') != "c") continue;
-
-    $user = $c["name_enc"] ?? '';
-
-    if(!$user) continue;
-
+foreach ($clients as $user => $c) {
     $out[$user] = [
-        "status"=>"online",
-        "ip"=>$c["connection"]["ip"] ?? '-',
-        "time"=>$c["times"]["online"] ?? '-',
-        "channel"=>$c["user"]["lastchannel"] ?? '-'
+        'status'  => 'online',
+        'ip'      => $c['ip'],
+        'time'    => $c['time'],
+        'channel' => $c['channel'],
     ];
 }
 
-echo json_encode($out);
+echo json_encode($out ?: new stdClass());

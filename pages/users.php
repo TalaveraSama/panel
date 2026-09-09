@@ -1,6 +1,6 @@
 <?php include "_secure.php"; ?>
 
-<h3>Usuarios</h3>
+<h3>👤 Usuarios</h3>
 
 <div class="mb-2 d-flex">
 <input id="search" class="form-control mr-2" placeholder="Buscar..." onkeyup="load()">
@@ -9,6 +9,7 @@
 <option value="10">10</option>
 <option value="20">20</option>
 <option value="50">50</option>
+<option value="100">100</option>
 </select>
 
 <button onclick="crear()" class="btn btn-success ml-2">+ Crear</button>
@@ -44,64 +45,22 @@ function e(s){
  }[m]));
 }
 
-/* evitar redeclare */
-if(typeof page === 'undefined'){
-    var page = 1;
-}
-
-if(typeof flagCache === 'undefined'){
-    var flagCache = {};
-}
-
-/* 🔒 bandera segura */
-function getFlag(ip, id){
-
-if(!ip || ip === '-' || flagCache[ip]) return;
-
-/* validar IP */
-if(!/^[0-9.]+$/.test(ip)) return;
-
-fetch(`https://ipapi.co/${ip}/json/`)
-.then(r=>r.json())
-.then(data=>{
-
-if(!data || !data.country_code) return;
-
-let flag = data.country_code.toLowerCase();
-
-flagCache[ip] = `
-<img src="https://flagcdn.com/20x15/${flag}.png" 
-style="margin-right:5px;border-radius:2px">
-${e(ip)}
-`;
-
-let el = document.getElementById(id);
-if(el){
-el.innerHTML = flagCache[ip];
-}
-
-})
-.catch(()=>{});
-
-}
+if(typeof page === 'undefined'){ var page = 1; }
 
 function load(){
 
 let search = document.getElementById('search').value;
-let limit = parseInt(document.getElementById('limit').value);
+let limit  = parseInt(document.getElementById('limit').value);
 
 Promise.all([
 
-fetch(`api/users.php?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}`,{
-headers:{'X-Requested-With':'XMLHttpRequest'}
-}).then(r=>r.json()),
+fetch(`api/users.php?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}`)
+ .then(r=>r.json()),
 
-fetch('api/ncam_status.php',{
-headers:{'X-Requested-With':'XMLHttpRequest'}
-}).then(r=>r.json())
+fetch('api/ncam_status.php').then(r=>r.json())
 
 ])
-.then(([usersRes, ncam])=>{
+.then(([usersRes, oscam])=>{
 
 if(!usersRes || !usersRes.data) return;
 
@@ -109,10 +68,8 @@ let html="";
 
 usersRes.data.forEach(u=>{
 
-let online = ncam[u.user] || ncam[encodeURIComponent(u.user)];
+let online = oscam[u.user];
 let ip = online ? online.ip : '-';
-
-let ipId = "ip-"+u.id;
 
 html+=`
 <tr>
@@ -122,32 +79,32 @@ html+=`
 <td>${e(u.max_conn)}</td>
 
 <td>
-${online ? '<span class="badge bg-success">Online</span>' : '<span class="badge bg-danger">Off</span>'}
+${online ? '<span class="badge bg-success">Online</span>' : '<span class="badge bg-secondary">Off</span>'}
+${u.status==0 ? '<span class="badge bg-danger">Bloqueado</span>' : ''}
 </td>
 
-<td id="${ipId}">${e(ip)}</td>
+<td>${e(ip)}</td>
 <td>${online ? e(online.time) : '-'}</td>
 <td>${online ? e(online.channel) : '-'}</td>
 
 <td>
 
-<button onclick="toggle(${u.id})" class="btn btn-sm ${u.status==1?'btn-danger':'btn-success'}">⛔</button>
+<button onclick="toggle(${u.id})" title="${u.status==1?'Desactivar':'Activar'}"
+class="btn btn-sm ${u.status==1?'btn-danger':'btn-success'}">⛔</button>
 
-<button onclick="editUser(${u.id}, this)" 
+<button onclick="editUser(${u.id}, this)"
 data-user="${encodeURIComponent(u.user)}"
 data-exp="${e(u.expdate)}"
 data-max="${e(u.max_conn)}"
 class="btn btn-warning btn-sm">✏</button>
+
+${online ? `<button onclick="killSession('${encodeURIComponent(u.user)}')" class="btn btn-info btn-sm" title="Desconectar">🔌</button>` : ''}
 
 <button onclick="deleteUser(${u.id})" class="btn btn-danger btn-sm">🗑</button>
 
 </td>
 </tr>
 `;
-
-if(ip !== '-'){
-setTimeout(()=>getFlag(ip, ipId), 100);
-}
 
 });
 
@@ -164,7 +121,7 @@ pag+=`<button onclick="go(${i})" class="btn btn-sm ${i==page?'btn-primary':'btn-
 document.getElementById('pagination').innerHTML=pag;
 
 })
-.catch(e=>console.log(e));
+.catch(err=>console.log(err));
 }
 
 function go(p){
@@ -175,65 +132,80 @@ load();
 /* CRUD */
 
 function crear(){
-let u=prompt("Usuario:");
+let u=prompt("Usuario (letras, números, . _ -):");
+if(!u) return;
 let p=prompt("Password:");
+if(!p) return;
 let d=prompt("Días:",30);
-
-if(!u || !p) return;
+let m=prompt("Conexiones máximas:",1);
 
 fetch('api/create_user.php',{
 method:'POST',
-headers:{
- 'Content-Type':'application/x-www-form-urlencoded',
- 'X-Requested-With':'XMLHttpRequest'
-},
-body:`username=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}&days=${d}`
-}).then(()=>load());
+headers:{'Content-Type':'application/x-www-form-urlencoded'},
+body:`username=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}&days=${parseInt(d)||30}&max_conn=${parseInt(m)||1}`
+})
+.then(r=>r.json())
+.then(d=>{
+if(d.error) alert(d.error);
+load();
+});
 }
 
 function toggle(id){
 fetch('api/toggle_user.php',{
 method:'POST',
-headers:{
- 'Content-Type':'application/x-www-form-urlencoded',
- 'X-Requested-With':'XMLHttpRequest'
-},
+headers:{'Content-Type':'application/x-www-form-urlencoded'},
 body:`id=${id}`
 }).then(()=>load());
 }
 
 function deleteUser(id){
-if(!confirm("Eliminar usuario?")) return;
+if(!confirm("¿Eliminar usuario?")) return;
 
 fetch('api/delete_user.php',{
 method:'POST',
-headers:{
- 'Content-Type':'application/x-www-form-urlencoded',
- 'X-Requested-With':'XMLHttpRequest'
-},
+headers:{'Content-Type':'application/x-www-form-urlencoded'},
 body:`id=${id}`
 }).then(()=>load());
+}
+
+function killSession(userEnc){
+let user = decodeURIComponent(userEnc);
+if(!confirm("¿Desconectar a " + user + "?")) return;
+
+fetch('api/kill_user.php',{
+method:'POST',
+headers:{'Content-Type':'application/x-www-form-urlencoded'},
+body:`user=${encodeURIComponent(user)}`
+})
+.then(r=>r.json())
+.then(d=>{
+if(!d.ok) alert(d.msg || 'No se pudo desconectar');
+load();
+});
 }
 
 function editUser(id, el){
 
 let user = decodeURIComponent(el.dataset.user);
-let exp  = el.dataset.exp;
 let max  = el.dataset.max;
 
 let nuevo = prompt("Usuario:", user);
+if(!nuevo) return;
 let password = prompt("Nuevo Password (vacío = no cambiar):","");
-let dias = prompt("Días:", 0);
-let maxConn = prompt("Max:", max);
+let dias = prompt("Renovar días (0 = no cambiar):", 0);
+let maxConn = prompt("Conexiones máximas:", max);
 
 fetch('api/edit_user.php',{
 method:'POST',
-headers:{
- 'Content-Type':'application/x-www-form-urlencoded',
- 'X-Requested-With':'XMLHttpRequest'
-},
-body:`id=${id}&user=${encodeURIComponent(nuevo)}&password=${encodeURIComponent(password)}&days=${dias}&max_conn=${maxConn}`
-}).then(()=>load());
+headers:{'Content-Type':'application/x-www-form-urlencoded'},
+body:`id=${id}&user=${encodeURIComponent(nuevo)}&password=${encodeURIComponent(password)}&days=${parseInt(dias)||0}&max_conn=${parseInt(maxConn)||1}`
+})
+.then(r=>r.json())
+.then(d=>{
+if(d.error) alert(d.error);
+load();
+});
 
 }
 

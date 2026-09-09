@@ -1,13 +1,22 @@
 <?php
-include "_secure.php";
-include __DIR__ . "/../config.php";
-include __DIR__ . "/../auth.php";
+/**
+ * PANEL-OS 1.0.2 — Añadir créditos a un reseller (solo admin)
+ * POST id, credits
+ */
 
-$id = intval($_POST['id']);
-$c  = intval($_POST['credits']);
+require_once __DIR__ . '/_secure.php';
+require_admin();
 
-$stmt = $db->prepare("UPDATE admins SET credits = credits + ? WHERE id=?");
+$id = intval($_POST['id'] ?? 0);
+$c  = intval($_POST['credits'] ?? 0);
+
+if ($id <= 0 || $c === 0) {
+    echo json_encode(["error" => "Datos inválidos"]);
+    exit;
+}
+
+$stmt = $db->prepare("UPDATE admins SET credits = GREATEST(0, credits + ?) WHERE id=?");
 $stmt->bind_param("ii", $c, $id);
 $stmt->execute();
 
-echo json_encode(["ok"=>true]);
+echo json_encode(["ok" => true]);

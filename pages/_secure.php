@@ -1,4 +1,9 @@
 <?php
+/**
+ * PANEL-OS 1.0.2 — Guardia para fragmentos SPA (pages/)
+ */
+
+require_once __DIR__ . '/../config.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -7,44 +12,37 @@ if (session_status() === PHP_SESSION_NONE) {
 /* 🔒 HEADERS SEGURIDAD */
 header("X-Frame-Options: SAMEORIGIN");
 header("X-Content-Type-Options: nosniff");
-header("X-XSS-Protection: 1; mode=block");
+header("Cache-Control: no-store");
 
 /* 🔒 LOGIN */
 if (!isset($_SESSION['admin_id'])) {
-    http_response_code(403);
-    echo json_encode(["error"=>"No autorizado"]);
-    exit;
+    http_response_code(401);
+    exit("No autorizado");
 }
 
-/* 🔒 SESSION TIMEOUT (30 min) */
-if(isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > 1800)){
+/* 🔒 SESSION TIMEOUT */
+$__timeout = $PANEL_CONFIG['session_lifetime'] ?? 1800;
+if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > $__timeout)) {
+    session_unset();
     session_destroy();
-    echo json_encode(["error"=>"Sesión expirada"]);
-    exit;
+    http_response_code(401);
+    exit("Sesión expirada");
 }
 $_SESSION['last_activity'] = time();
 
 /* 🔒 CSRF */
-if(empty($_SESSION['csrf'])){
+if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 
-/* 🔒 SOLO AJAX */
+/* 🔒 SOLO AJAX (fragmentos, no páginas directas) */
 if (
     !isset($_SERVER['HTTP_X_REQUESTED_WITH']) ||
     strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) !== 'xmlhttprequest'
 ) {
     http_response_code(403);
-    echo json_encode(["error"=>"Acceso inválido"]);
-    exit;
+    exit("Acceso inválido");
 }
 
-/* 🔒 VALIDAR CSRF */
-if($_SERVER['REQUEST_METHOD'] === 'POST'){
-    $csrf = $_POST['csrf'] ?? '';
-    if(!$csrf || $csrf !== $_SESSION['csrf']){
-        http_response_code(403);
-        echo json_encode(["error"=>"CSRF detectado"]);
-        exit;
-    }
-}
+$ADMIN_ID = (int)$_SESSION['admin_id'];
+$ROLE     = $_SESSION['role'] ?? 'admin';

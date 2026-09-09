@@ -1,0 +1,11 @@
+# Configuración local con credenciales (nunca subir)
+config.local.php
+
+# Backups / paquetes
+*.tar.gz
+*.zip
+*.bak
+
+# Logs
+logs/
+*.log

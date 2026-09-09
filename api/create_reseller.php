@@ -1,47 +1,39 @@
 <?php
-include "_secure.php";
-include __DIR__ . "/../config.php";
-include __DIR__ . "/../auth.php";
+/**
+ * PANEL-OS 1.0.2 — Crear reseller (solo admin)
+ * POST username, password, credits
+ */
 
-header('Content-Type: application/json');
+require_once __DIR__ . '/_secure.php';
+require_admin();
 
-$user = $_POST['username'] ?? '';
-$pass = $_POST['password'] ?? '';
-$days = intval($_POST['days'] ?? 30);
+$user    = trim($_POST['username'] ?? ($_POST['user'] ?? ''));
+$pass    = $_POST['password'] ?? ($_POST['pass'] ?? '');
+$credits = intval($_POST['credits'] ?? 0);
 
-if(!$user || !$pass){
-    echo json_encode(["error"=>"Datos incompletos"]);
+if (!$user || !$pass) {
+    echo json_encode(["error" => "Datos incompletos"]);
     exit;
 }
 
-/* INFO ADMIN */
-$res = $db->query("SELECT role, credits FROM admins WHERE id=$ADMIN_ID");
-$admin = $res->fetch_assoc();
-
-/* SI ES RESELLER */
-if($ROLE == 'reseller'){
-
-    if($admin['credits'] <= 0){
-        echo json_encode(["error"=>"Sin créditos"]);
-        exit;
-    }
-
-    $db->query("UPDATE admins SET credits = credits - 1 WHERE id=$ADMIN_ID");
+if (!preg_match('/^[A-Za-z0-9._-]{3,50}$/', $user)) {
+    echo json_encode(["error" => "Usuario inválido"]);
+    exit;
 }
 
-$exp = date("Y-m-d", strtotime("+$days days"));
+if (strlen($pass) < 6) {
+    echo json_encode(["error" => "Password mínimo 6 caracteres"]);
+    exit;
+}
 
-$stmt = $db->prepare("
-INSERT INTO users (user, pass, expdate, max_conn, status, owner_id)
-VALUES (?,?,?,?,1,?)
-");
+$hash = password_hash($pass, PASSWORD_DEFAULT);
 
-$max = 1;
-$stmt->bind_param("sssii", $user, $pass, $exp, $max, $ADMIN_ID);
-$stmt->execute();
+$stmt = $db->prepare("INSERT INTO admins (username, password, role, credits) VALUES (?,?,'reseller',?)");
+$stmt->bind_param("ssi", $user, $hash, $credits);
 
-/* REBUILD */
-include __DIR__ . "/_helpers.php";
-safeRebuild($db);
+if (!$stmt->execute()) {
+    echo json_encode(["error" => "No se pudo crear (¿usuario duplicado?)"]);
+    exit;
+}
 
-echo json_encode(["ok"=>true]);
+echo json_encode(["ok" => true]);

@@ -1,6 +1,6 @@
 <?php include "_secure.php"; ?>
 
-<h3>Usuarios Online</h3>
+<h3>🟢 Usuarios Online <small class="text-muted" style="font-size:.6em">(datos en vivo desde la API OSCam)</small></h3>
 
 <table class="table table-bordered">
 <thead>
@@ -9,6 +9,8 @@
 <th>IP</th>
 <th>Tiempo</th>
 <th>Canal</th>
+<th>Protocolo</th>
+<th></th>
 </tr>
 </thead>
 
@@ -17,63 +19,70 @@
 
 <script>
 
-/* 🔥 función principal */
+/* 🔒 escape XSS */
+function esc(s){
+ return String(s).replace(/[&<>"']/g, m => ({
+  '&':'&amp;','<':'&lt;','>':'&gt;',
+  '"':'&quot;',"'":'&#039;'
+ }[m]));
+}
+
 function loadOnline(){
 
 let table = document.getElementById('online');
-
-/* evitar error si cambias de página */
 if(!table) return;
 
-/* loading */
-table.innerHTML = "<tr><td colspan='4'>⏳ Cargando...</td></tr>";
-
-fetch('api/online.php',{
-headers:{'X-Requested-With':'XMLHttpRequest'}
-})
+fetch('api/online.php')
 .then(r=>r.json())
 .then(data=>{
 
 let html="";
 
-if(!data || data.length === 0){
-
-html = "<tr><td colspan='4'>Sin usuarios online</td></tr>";
-
+if(!Array.isArray(data) || data.length === 0){
+    html = "<tr><td colspan='6'>Sin usuarios online</td></tr>";
 }else{
-
-data.forEach(u=>{
-
-html+=`
-<tr>
-<td><b>${u.user}</b></td>
-<td id="ip-${u.ip}">${u.ip}</td>
-<td>${u.time}</td>
-<td>${u.channel}</td>
-</tr>
-`;
-
-});
-
+    data.forEach(u=>{
+        html+=`
+        <tr>
+        <td><b>${esc(u.user)}</b></td>
+        <td>${esc(u.ip)}</td>
+        <td>${esc(u.time)}</td>
+        <td>${esc(u.channel)}</td>
+        <td>${esc(u.protocol || '-')}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="killSession('${encodeURIComponent(u.user)}')">🔌 Kill</button></td>
+        </tr>`;
+    });
 }
 
 table.innerHTML = html;
 
 })
-.catch(e=>{
-console.log("ERROR:", e);
-table.innerHTML = "<tr><td colspan='4'>Error cargando datos</td></tr>";
+.catch(()=>{
+    if(table) table.innerHTML = "<tr><td colspan='6'>Error consultando la API de OSCam</td></tr>";
 });
 
 }
 
-/* 🔥 intervalo global controlado */
-window.onlineInterval = setInterval(()=>{
+function killSession(userEnc){
+let user = decodeURIComponent(userEnc);
+if(!confirm("¿Desconectar a " + user + "?")) return;
 
-if(document.getElementById('online')){
-loadOnline();
+fetch('api/kill_user.php',{
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:`user=${encodeURIComponent(user)}`
+})
+.then(r=>r.json())
+.then(()=>loadOnline());
 }
 
+/* intervalo global controlado */
+window.onlineInterval = setInterval(()=>{
+    if(document.getElementById('online')){
+        loadOnline();
+    }
 }, 5000);
+
+loadOnline();
 
 </script>

@@ -1,17 +1,39 @@
 <?php
-include "_secure.php";
-include "../config.php";
+/**
+ * PANEL-OS 1.0.2 — Crear administrador (solo admin)
+ * POST username, password, credits
+ */
 
-$user = $_POST['username'];
-$pass = password_hash($_POST['password'], PASSWORD_DEFAULT);
-$credits = intval($_POST['credits']);
+require_once __DIR__ . '/_secure.php';
+require_admin();
 
-$stmt = $db->prepare("
-INSERT INTO admins (username,password,role,credits)
-VALUES (?,?,'admin',?)
-");
+$user    = trim($_POST['username'] ?? '');
+$pass    = $_POST['password'] ?? '';
+$credits = intval($_POST['credits'] ?? 0);
 
-$stmt->bind_param("ssi",$user,$pass,$credits);
-$stmt->execute();
+if (!$user || !$pass) {
+    echo json_encode(["error" => "Datos incompletos"]);
+    exit;
+}
 
-echo json_encode(["ok"=>true]);
+if (!preg_match('/^[A-Za-z0-9._-]{3,50}$/', $user)) {
+    echo json_encode(["error" => "Usuario inválido"]);
+    exit;
+}
+
+if (strlen($pass) < 6) {
+    echo json_encode(["error" => "Password mínimo 6 caracteres"]);
+    exit;
+}
+
+$hash = password_hash($pass, PASSWORD_DEFAULT);
+
+$stmt = $db->prepare("INSERT INTO admins (username, password, role, credits) VALUES (?,?,'admin',?)");
+$stmt->bind_param("ssi", $user, $hash, $credits);
+
+if (!$stmt->execute()) {
+    echo json_encode(["error" => "No se pudo crear (¿usuario duplicado?)"]);
+    exit;
+}
+
+echo json_encode(["ok" => true]);

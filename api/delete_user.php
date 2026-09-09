@@ -1,22 +1,34 @@
 <?php
-include "_secure.php";
-include __DIR__ . "/../config.php";
-include __DIR__ . "/../auth.php";
+/**
+ * PANEL-OS 1.0.2 — Eliminar cuenta OSCam
+ * POST id
+ */
 
-$id = intval($_POST['id']);
+require_once __DIR__ . '/_secure.php';
 
-if($ROLE == 'reseller'){
+$id = intval($_POST['id'] ?? 0);
+
+if ($id <= 0) {
+    echo json_encode(["error" => "ID inválido"]);
+    exit;
+}
+
+if ($ROLE === 'reseller') {
     $stmt = $db->prepare("DELETE FROM users WHERE id=? AND owner_id=?");
-    $stmt->bind_param("ii",$id,$ADMIN_ID);
-}else{
+    $stmt->bind_param("ii", $id, $ADMIN_ID);
+} else {
     $stmt = $db->prepare("DELETE FROM users WHERE id=?");
-    $stmt->bind_param("i",$id);
+    $stmt->bind_param("i", $id);
 }
 
 $stmt->execute();
 
-/* REBUILD */
-include __DIR__ . "/_helpers.php";
-safeRebuild($db);
+if ($stmt->affected_rows === 0) {
+    echo json_encode(["error" => "Usuario no encontrado"]);
+    exit;
+}
 
-echo json_encode(["ok"=>true]);
+require_once __DIR__ . '/_helpers.php';
+$rebuild = safeRebuild($db);
+
+echo json_encode(["ok" => true, "rebuild" => $rebuild]);

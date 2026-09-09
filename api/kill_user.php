@@ -1,43 +1,34 @@
 <?php
-include "_secure.php";
-include __DIR__ . "/../config.php";
-include __DIR__ . "/../auth.php";
+/**
+ * PANEL-OS 1.0.2 — Desconectar sesión de usuario en OSCam
+ * POST user → {ok, msg}
+ */
 
-header('Content-Type: application/json');
+require_once __DIR__ . '/_secure.php';
+require_once __DIR__ . '/../includes/oscam_client.php';
 
-$user = $_POST['user'] ?? '';
+$user = trim($_POST['user'] ?? '');
 
-if (!$user) {
-    echo json_encode(["error" => "no user"]);
+if (!$user || !oscam_valid_username($user)) {
+    echo json_encode(["ok" => false, "error" => "Usuario inválido"]);
     exit;
 }
 
-/* CONFIG NCAM */
-$NCAM_USER = "admin";
-$NCAM_PASS = "admin";
-$NCAM_PORT = "8181";
-$NCAM_HOST = "127.0.0.1";
+/* Reseller: solo puede matar sesiones de SUS usuarios */
+if ($ROLE === 'reseller') {
+    $stmt = $db->prepare("SELECT id FROM users WHERE user=? AND owner_id=?");
+    $stmt->bind_param("si", $user, $ADMIN_ID);
+    $stmt->execute();
 
-/* URL REAL DE KILL */
-$url = "http://$NCAM_HOST:$NCAM_PORT/killuser?user=$user&user=$NCAM_USER&pwd=$NCAM_PASS";
-
-/* REQUEST */
-$ch = curl_init($url);
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-$response = curl_exec($ch);
-$http = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-curl_close($ch);
-
-/* RESPUESTA */
-if ($http == 200) {
-    echo json_encode([
-        "ok" => true,
-        "user" => $user
-    ]);
-} else {
-    echo json_encode([
-        "ok" => false,
-        "error" => "No se pudo matar sesión",
-        "http" => $http
-    ]);
+    if (!$stmt->get_result()->fetch_assoc()) {
+        api_deny('No autorizado para este usuario');
+    }
 }
+
+$res = oscam_kill_user($user);
+
+echo json_encode([
+    "ok"   => $res['ok'],
+    "user" => $user,
+    "msg"  => $res['msg'],
+]);

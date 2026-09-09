@@ -1,14 +1,16 @@
 <?php
-include "_secure.php";
-include __DIR__ . "/../config.php";
-include __DIR__ . "/../auth.php";
+/**
+ * PANEL-OS 1.0.2 — Listar resellers (solo admin)
+ */
 
-$res = $db->query("SELECT id, username, credits FROM admins WHERE role='reseller'");
+require_once __DIR__ . '/_secure.php';
+require_admin();
 
-$data=[];
+$res = $db->query("SELECT id, username, credits FROM admins WHERE role='reseller' ORDER BY id ASC");
 
-while($r=$res->fetch_assoc()){
-$data[]=$r;
+$data = [];
+while ($r = $res->fetch_assoc()) {
+    $data[] = $r;
 }
 
 echo json_encode($data);

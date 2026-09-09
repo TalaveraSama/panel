@@ -1,267 +1,176 @@
-# 🔧 NCam Panel para aaPanel
+# 🛡 PANEL-OS
 
-## 📋 Resumen del proyecto
+**Administrador web de OSCam vía API — v1.0.2**
 
-Panel web moderno para gestión de NCam integrado con **aaPanel**. Diseñado específicamente para servidores que usan aaPanel como panel de control web y MySQL como base de datos.
-
-### ✅ Características principales
-
-- **🔧 Control total de NCam**: Iniciar, parar, reiniciar y monitorear NCam
-- **👥 Gestión multi-usuario**: Admin, Revendedor y Usuario con permisos diferenciados  
-- **🌐 Interfaz moderna**: Diseño responsive y moderno
-- **📊 Monitoreo en tiempo real**: Estado de NCam, logs y estadísticas
-- **🔒 Seguridad avanzada**: Autenticación segura y protección CSRF
-- **📱 Responsive**: Compatible con dispositivos móviles
-- **🔄 Integración aaPanel**: Configuración optimizada para aaPanel
-
-## 🗂️ Estructura de archivos
+Panel de gestión (admins, resellers, usuarios y créditos) que se comunica con **OSCam a través de su API WebIF/XML-API**. Pensado para el escenario:
 
 ```
-ncam_panel_apanel/
-├── 📄 index.html              # Página de login
-├── 📄 dashboard.html          # Dashboard principal
-├── 📄 install_apanel.sh       # Script de instalación
-├── 📄 install.sql             # Esquema de base de datos
-├── 📄 INSTALACION_AAPANEL.md  # Guía de instalación
-├── 📁 api/                    # APIs del backend
-│   ├── config.php             # Configuración
-│   ├── auth.php               # Autenticación
-│   ├── ncam.php               # Control de NCam
-│   ├── users.php              # Gestión de usuarios
-│   └── logs.php               # Logs del sistema
-└── 📁 assets/                 # Recursos frontend
-    ├── css/
-    │   └── style.css          # Estilos principales
-    └── js/
-        ├── login.js           # JavaScript del login
-        └── dashboard.js       # JavaScript del dashboard
+┌─────────────────────┐         API HTTP (WebIF)        ┌──────────────────────┐
+│  SERVIDOR PANEL      │  ─────────────────────────────▶ │  SERVIDOR OSCAM      │
+│  aaPanel + PHP+MySQL │   oscamapi.html / files.html    │  oscam.conf [webif]  │
+│  PANEL-OS            │   userconfig.html / status.html │  httpallowed=IP panel│
+└─────────────────────┘                                  └──────────────────────┘
 ```
 
-## 🚀 Instalación rápida
-
-### Opción 1: Instalación manual
-
-1. **Crear sitio en aaPanel**
-   - Website → Add Site
-   - Configurar dominio y PHP
-
-2. **Crear base de datos**
-   - Database → Add Database
-   - Nombre: `ncam_panel`
-   - Usuario: `ncam_user`
-   - Contraseña: `ncam_password_2024`
-
-3. **Subir archivos**
-   - Subir todos los archivos al directorio del sitio
-
-4. **Importar base de datos**
-   - Usar `install.sql` en phpMyAdmin
-
-5. **Configurar permisos**
-   ```bash
-   chown -R www:www /www/wwwroot/ncam-panel/
-   chmod -R 755 /www/wwwroot/ncam-panel/
-   ```
-
-### Opción 2: Instalación automática
-
-```bash
-# Ejecutar script de instalación
-chmod +x install_apanel.sh
-./install_apanel.sh
-```
-
-## ⚙️ Configuración
-
-### NCam local
-El panel detecta automáticamente NCam en:
-- **Binario**: `/mnt/datadocker/multicsmain/ncam/ncam.server`
-- **Configuración**: `/mnt/datadocker/multicsmain/ncam/ncam.conf`
-- **Usuarios**: `/mnt/datadocker/multicsmain/ncam/ncam.user`
-- **Servicios**: `/mnt/datadocker/multicsmain/ncam/ncam.services`
-
-Si NCam está en otra ubicación, actualizar en `api/config.php`.
-
-### Base de datos
-Configurar en `api/config.php`:
-```php
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'ncam_panel');
-define('DB_USER', 'ncam_user');
-define('DB_PASS', 'ncam_password_2024');
-```
-
-## 👤 Usuarios por defecto
-
-| Rol | Usuario | Contraseña |
-|-----|---------|------------|
-| Admin | `admin` | `admin123` |
-| Revendedor | `revendedor` | `revendedor123` |
-| Usuario | `usuario` | `usuario123` |
-
-**⚠️ Cambiar contraseñas después del primer login**
-
-## 🌐 URLs de acceso
-
-- **Panel web**: `http://tu-dominio.com/`
-- **Panel (directo)**: `http://servidor-aapanel:8888/ncam-panel/`
-- **NCam WebIF**: `http://servidor:8888/`
-
-## 🔧 Funcionalidades
-
-### Control de NCam
-- ✅ Iniciar/Parar NCam
-- ✅ Reiniciar NCam
-- ✅ Estado en tiempo real
-- ✅ Información de proceso (PID, memoria, uptime)
-- ✅ Verificación de puertos
-
-### Gestión de usuarios (Admin)
-- ✅ Crear/Editar/Eliminar usuarios
-- ✅ Asignar roles
-- ✅ Gestionar permisos
-- ✅ Ver estadísticas de login
-
-### Configuración (Admin)
-- ✅ Rutas personalizables de NCam
-- ✅ Puertos configurables
-- ✅ Configuración de seguridad
-
-### Logs y monitoreo
-- ✅ Logs de actividad del panel
-- ✅ Logs de NCam
-- ✅ Monitoreo en tiempo real
-- ✅ Exportación de logs
-
-## 🔒 Seguridad
-
-### Características de seguridad
-- ✅ Autenticación segura con password_hash
-- ✅ Protección CSRF
-- ✅ Validación de entrada
-- ✅ Sesiones seguras
-- ✅ Headers de seguridad
-- ✅ Protección contra inyecciones SQL
-
-### Configuración recomendada
-1. **SSL/HTTPS**: Activar certificado SSL
-2. **Firewall**: Configurar reglas en aaPanel
-3. **Backups**: Programar backups automáticos
-4. **Actualizaciones**: Mantener aaPanel actualizado
-
-## 🐛 Solución de problemas
-
-### NCam no detectado
-1. Verificar ruta en `api/config.php`
-2. Comprobar permisos: `chmod +x ncam.server`
-3. Verificar que NCam esté ejecutándose
-
-### Panel no carga
-1. Verificar permisos: `chown -R www:www .`
-2. Verificar logs de Apache/Nginx
-3. Verificar configuración PHP
-
-### Error de base de datos
-1. Verificar credenciales en `api/config.php`
-2. Comprobar que la BD existe
-3. Verificar permisos de usuario MySQL
-
-## 📞 Logs importantes
-
-- **Panel**: `/www/wwwroot/ncam-panel/logs/errors.log`
-- **Apache/Nginx**: Desde interfaz aaPanel
-- **MySQL**: Desde interfaz aaPanel
-- **NCam**: Configurado en `ncam.conf`
-
-## 🔧 Comandos útiles
-
-### Gestión de NCam
-```bash
-# Verificar estado
-ps aux | grep ncam
-
-# Verificar puertos
-netstat -tlnp | grep 8888
-
-# Reiniciar NCam
-pkill -f ncam.server && sleep 2 && /ruta/a/ncam.server -b
-```
-
-### Gestión de base de datos
-```bash
-# Conectar a MySQL
-mysql -u ncam_user -p ncam_panel
-
-# Ver usuarios
-SELECT * FROM users;
-
-# Ver logs
-SELECT * FROM activity_logs ORDER BY created_at DESC LIMIT 10;
-```
-
-## 📊 Base de datos
-
-### Tablas principales
-- `users`: Usuarios del panel
-- `activity_logs`: Logs de actividad
-- `user_sessions`: Sesiones de usuario
-- `ncam_servers`: Servidores NCam
-- `panel_settings`: Configuración del panel
-
-### Procedimientos almacenados
-- `CleanExpiredSessions()`: Limpiar sesiones expiradas
-- `GetPanelStats()`: Estadísticas del panel
-- `CheckNCamStatus()`: Estado de NCam
-
-## 🎯 Compatibilidad
-
-### Requisitos del sistema
-- **aaPanel**: Versión 7.x o superior
-- **PHP**: 7.4 o superior
-- **MySQL**: 5.7 o superior / MariaDB 10.x
-- **Servidor web**: Apache o Nginx (incluido en aaPanel)
-- **NCam**: Cualquier versión compilada
-
-### Rutas compatibles
-- `/mnt/datadocker/multicsmain/ncam/` (por defecto)
-- Configurable en `api/config.php`
-
-## 📈 Estadísticas y métricas
-
-### Dashboard muestra
-- Estado de NCam (Activo/Inactivo)
-- Información de proceso (PID, memoria, uptime)
-- Estado de archivos de configuración
-- Estadísticas de usuarios
-- Logs de actividad recientes
-
-### Métricas de rendimiento
-- Tiempo de respuesta de APIs
-- Uso de memoria de NCam
-- Uptime del servicio
-- Número de conexiones activas
-
-## 🚀 Próximas características
-
-- [ ] Notificaciones push
-- [ ] Integración con Telegram
-- [ ] Dashboard personalizado
-- [ ] API REST completa
-- [ ] Módulo de facturación
-- [ ] Monitoreo de servicios
-
-## 📄 Licencia
-
-Este proyecto está desarrollado específicamente para uso personal y educativo. NCam es software propietario, por favor verifica su licencia antes de usar.
-
-## 🙏 Agradecimientos
-
-- **aaPanel**: Por el excelente panel de control
-- **NCam**: Por el servidor card sharing
-- **Comunidad**: Por la documentación y soporte
+👉 **OSCam nunca se expone a Internet**: solo permite la IP del servidor del panel (`httpallowed`), y los clientes finales interactúan únicamente con el panel.
 
 ---
 
-**Desarrollado para aaPanel con ❤️**
+## ✅ Compatibilidad con la API de OSCam
 
-Para más información, consulta `INSTALACION_AAPANEL.md`
+El panel usa exclusivamente endpoints estándar del WebIF de OSCam:
+
+| Función del panel | Endpoint OSCam |
+|---|---|
+| Usuarios online / estado | `oscamapi.json?part=status` con fallback a `oscamapi.html?part=status` (XML-API, todas las versiones) |
+| Leer `oscam.user` | `oscamapi.html?part=files&file=oscam.user` |
+| Publicar `oscam.user` | `POST files.html` (mismo mecanismo que el botón *Save* del WebIF) |
+| Recargar cuentas | `userconfig.html?action=reinit` (*Reinit User DB*, sin reiniciar OSCam) |
+| Desconectar sesión | `status.html?action=kill&threadid=` |
+
+Autenticación: **HTTP Digest o Basic** (`CURLAUTH_ANY`), compatible con `httpuser`/`httppwd` de OSCam.
+
+---
+
+## 📦 Requisitos
+
+**Servidor del panel (aaPanel):**
+- PHP 7.4+ con extensiones: `mysqli`, `curl`, `xml` (simplexml)
+- MySQL 5.7+ / MariaDB 10.2+
+- Apache o Nginx
+
+**Servidor OSCam:**
+- OSCam compilado con WebIF (estándar en casi todos los builds)
+- En `oscam.conf`:
+
+```ini
+[webif]
+httpport    = 8888
+httpuser    = apiuser
+httppwd     = una_clave_fuerte
+httpallowed = 127.0.0.1,IP.DEL.SERVIDOR.PANEL
+```
+
+> ⚠️ `httpallowed` es la clave para no exponer OSCam: solo el panel puede hablar con él.
+
+---
+
+## 🚀 Instalación en aaPanel
+
+### Opción A — Script automático
+
+```bash
+chmod +x install.sh
+./install.sh
+```
+
+### Opción B — Manual
+
+1. **aaPanel → Website → Add Site** (dominio + PHP 7.4/8.x)
+2. **aaPanel → Database → Add Database**: `panelos` / usuario / contraseña
+3. Subir los archivos del panel al directorio del sitio
+4. Importar `install.sql` desde phpMyAdmin
+5. Copiar `config.sample.php` → `config.local.php` y editar:
+   - credenciales MySQL
+   - host/puerto/httpuser/httppwd del servidor OSCam
+6. Permisos:
+   ```bash
+   chown -R www:www /www/wwwroot/tu-sitio
+   chmod 640 /www/wwwroot/tu-sitio/config.local.php
+   rm /www/wwwroot/tu-sitio/install.sql   # tras importar
+   ```
+
+**Login inicial:** `admin` / `admin123` → **cámbiala inmediatamente**.
+
+### Nginx (aaPanel usa Nginx por defecto)
+
+El `.htaccess` solo aplica a Apache. En Nginx añade en *Website → Config*:
+
+```nginx
+location ~ ^/(config\.local\.php|config\.sample\.php|install\.sql|install\.sh|\.gitignore) { deny all; }
+location ~ ^/includes/ { deny all; }
+location ~ /\.git { deny all; }
+```
+
+---
+
+## ⚙️ Configuración (`config.local.php`)
+
+| Clave | Descripción |
+|---|---|
+| `db_*` | MySQL local del panel |
+| `oscam_host` / `oscam_port` | IP y `httpport` del WebIF de OSCam (otro servidor) |
+| `oscam_user` / `oscam_pass` | `httpuser` / `httppwd` |
+| `oscam_mode` | `remote` (API, recomendado) o `local` (escribe el archivo en disco) |
+| `oscam_userfile` | Nombre del archivo de cuentas (`oscam.user`) |
+| `account_caid` / `account_ident` / `account_group` | Plantilla de las cuentas generadas |
+
+También puede configurarse por **variables de entorno**: `PANEL_DB_*`, `OSCAM_HOST`, `OSCAM_PORT`, `OSCAM_USER`, `OSCAM_PASS`, etc.
+
+---
+
+## 🧩 Funcionalidades
+
+- 📊 **Dashboard**: totales, activos, online en vivo, créditos y estado de conexión con OSCam
+- 👤 **Usuarios**: crear / editar / activar-desactivar / eliminar / desconectar (kill), buscador y paginación
+- 🟢 **Online**: clientes conectados en tiempo real (IP, tiempo, canal, protocolo) con botón *kill*
+- 💰 **Resellers**: sistema de créditos (1 crédito = 1 cuenta), descuento atómico sin condiciones de carrera
+- 🛠 **Admins**: gestión de administradores (protección contra auto-borrado y borrado del último admin)
+- ⬇ **Importar**: sincroniza el `oscam.user` existente del servidor OSCam hacia la BD del panel
+- 🔄 **Rebuild**: regenera `oscam.user` desde la BD, lo sube por API y ejecuta *Reinit User DB* (sin reiniciar OSCam)
+
+## 🔒 Seguridad
+
+- Sesiones endurecidas (HttpOnly, SameSite=Lax, strict mode, regeneración de ID en login)
+- CSRF token en todos los POST + verificación `hash_equals`
+- Solo AJAX en la API, rate-limit por sesión, timeout de sesión de 30 min
+- Passwords de panel con **bcrypt** (migración automática desde MD5 en instalaciones viejas)
+- Prepared statements en el 100% de las consultas
+- Validación estricta de usuarios/contraseñas OSCam (evita inyección en `oscam.user`)
+- Aislamiento por rol: los resellers solo ven/gestionan **sus** usuarios (incluido el listado online)
+- Credenciales fuera del repositorio (`config.local.php` en `.gitignore`)
+- Sin CDNs externos: todos los assets se sirven localmente
+
+---
+
+## 📁 Estructura
+
+```
+panel/
+├── config.php            # bootstrap + defaults (no editar)
+├── config.sample.php     # plantilla → copiar a config.local.php
+├── index.php             # SPA principal
+├── login.php / logout.php
+├── auth.php              # guardia de sesión
+├── install.sql           # esquema BD (admins + users)
+├── install.sh            # instalador aaPanel
+├── .htaccess             # endurecimiento Apache
+├── includes/
+│   └── oscam_client.php  # ★ cliente API OSCam (todo pasa por aquí)
+├── api/                  # endpoints JSON (AJAX + CSRF)
+│   ├── _secure.php       # middleware de seguridad
+│   ├── users / create / edit / delete / toggle
+│   ├── online / ncam_status / status / kill_user
+│   ├── sync (importar oscam.user) / rebuild_core (publicar)
+│   └── admins / resellers / add_credits ...
+├── pages/                # fragmentos SPA
+└── assets/               # AdminLTE, Bootstrap, jQuery (locales)
+```
+
+---
+
+## 📝 Changelog
+
+### v1.0.2 (PANEL-OS)
+- ✅ **Compatibilidad total con la API de OSCam** (JSON API + fallback XML-API) con autenticación Digest/Basic
+- ✅ Cliente API centralizado (`includes/oscam_client.php`) — OSCam puede estar en **otro servidor**
+- ✅ Publicación remota de `oscam.user` vía `files.html` + *Reinit User DB* (ya no requiere acceso al filesystem de OSCam)
+- ✅ Kill de sesiones vía `status.html?action=kill&threadid=` (antes usaba un endpoint inexistente)
+- ✅ Credenciales movidas a `config.local.php` (no versionado) / variables de entorno
+- ✅ `install.sql` corregido para coincidir con el esquema real (`admins`, `users`)
+- ✅ Roles reforzados: endpoints de admins/resellers exigen rol admin; kill/online filtrados por owner
+- ✅ Descuento de créditos atómico, sin dobles descuentos
+- ✅ Sesiones endurecidas, CSRF con `hash_equals`, login sin enumeración de usuarios
+- ✅ Sin fugas de IPs de clientes a APIs externas (se eliminó geolocalización vía terceros)
+- ✅ Limpieza: eliminados archivos legacy (admin.php, reseller.php, dashboard.html, tarball con backup del sitio, etc.)
+- ✅ Instalador `install.sh` específico para aaPanel + `.htaccess` y reglas Nginx
