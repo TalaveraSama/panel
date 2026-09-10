@@ -57,6 +57,10 @@ httpallowed = 127.0.0.1,IP.DEL.SERVIDOR.PANEL
 
 ## 🚀 Instalación en aaPanel
 
+> 📘 **Guía completa paso a paso (incluye instalación de PHP):** ver [`DESPLIEGUE_AAPANEL.md`](DESPLIEGUE_AAPANEL.md)
+>
+> 🧪 **Verificador de requisitos:** sube el panel y abre `http://tu-dominio/check.php` — valida PHP, extensiones, MySQL, tablas y la conexión real con la API de OSCam (bórralo al terminar).
+
 ### Opción A — Script automático
 
 ```bash
@@ -87,7 +91,7 @@ chmod +x install.sh
 El `.htaccess` solo aplica a Apache. En Nginx añade en *Website → Config*:
 
 ```nginx
-location ~ ^/(config\.local\.php|config\.sample\.php|install\.sql|install\.sh|\.gitignore) { deny all; }
+location ~ ^/(config\.local\.php|config\.sample\.php|install\.sql|install\.sh|\.gitignore|.*\.md)$ { deny all; }
 location ~ ^/includes/ { deny all; }
 location ~ /\.git { deny all; }
 ```
