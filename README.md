@@ -1,6 +1,8 @@
 # 🛡 PANEL-OS
 
-**Administrador web de OSCam vía API — v1.0.2**
+> ⭐ **NUEVO — [PANEL-OS 2](panel-os2/)**: panel reescrito desde cero sobre la API correcta de OSCam, con readers, log en vivo, UI moderna sin dependencias y router de API único. Ver [`panel-os2/README.md`](panel-os2/README.md).
+
+**Administrador web de OSCam vía API — v1.0.2** *(versión clásica, raíz del repo)*
 
 Panel de gestión (admins, resellers, usuarios y créditos) que se comunica con **OSCam a través de su API WebIF/XML-API**. Pensado para el escenario:
 
